@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>3D Tiles PNOA · Experiencia Ciudades Digitales</title>
+  <meta name="description" content="Experiencia Ciudades Digitales: gemelo digital de ciudades españolas con las mallas 3D realistas del PNOA (IGN) en OGC 3D Tiles." />
+  <link rel="icon" type="image/svg+xml" href="resources/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+  <link rel="stylesheet" href="css/welcome.css?v=20261203r" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="js/welcome.js?v=20261203s"></script>
+</head>
+<body>
+  <!-- Escena WebGL -->
+  <canvas id="webgl" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div id="flash" aria-hidden="true"></div>
+
+  <!-- Marco HUD -->
+  <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <!-- Cabecera -->
+  <header class="top">
+    <a class="brand" href="index.html">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <defs>
+          <linearGradient id="g-brand" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#46c8f0" />
+            <stop offset=".55" stop-color="#2ee6c8" />
+            <stop offset="1" stop-color="#e9d2a6" />
+          </linearGradient>
+        </defs>
+        <path d="M24 4 42 14v20L24 44 6 34V14Z" fill="rgba(124,124,255,.08)" stroke="url(#g-brand)" stroke-width="2" stroke-linejoin="miter" />
+        <path d="M15 33V22l5-3v14m4 2V14l6 3.5V35m4-3V24l4 2v6" fill="none" stroke="url(#g-brand)" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" />
+        <rect x="25.4" y="9.4" width="3.2" height="3.2" fill="#e9d2a6" class="beacon" />
+      </svg>
+      <span>3D Tiles <b>PNOA</b></span>
+    </a>
+    <nav>
+      <a href="#" class="active">Inicio</a>
+      <a href="arcgis_scene.html">Visor 3D</a>
+      <a id="nav-service" href="#" target="_blank" rel="noopener">Servicio</a>
+    </nav>
+  </header>
+
+  <!-- Contenido principal -->
+  <main class="hero">
+    <p class="kicker">
+      <span class="k-line"></span>Gemelo digital · PNOA
+      <b class="k-update" title="Año del vuelo más reciente publicado en el servicio">
+        <i></i>Última actualización <em id="k-year">2025</em>
+      </b>
+    </p>
+    <h1>
+      <span class="h-light">Experiencia</span>
+      <span class="h-grad">Ciudades Digitales</span>
+    </h1>
+    <p class="lead">
+      Las mallas 3D realistas del Plan Nacional de Ortofotografía Aérea, servidas como
+      <strong>OGC 3D Tiles</strong>. Recorre cada calle, mide, simula el sol y descubre la ciudad viva.
+    </p>
+
+    <div class="actions">
+      <a id="cta" class="cta" href="arcgis_scene.html">
+        <span class="cta-orb" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7Z" /><path d="M12 22V12m0 0 9-5m-9 5L3 7" /></svg>
+        </span>
+        <span class="cta-text">
+          <small>Todas las ciudades</small>
+          <b>Explorar el visor 3D</b>
+        </span>
+        <span class="cta-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+        </span>
+      </a>
+
+      <div class="selective" id="selective">
+        <button id="sel-toggle" class="sel-toggle" type="button" aria-expanded="false" aria-controls="sel-panel" disabled>
+          <span class="sel-toggle-text">
+            <small>Modo selectivo</small>
+            <b id="sel-current">Cargando…</b>
+          </span>
+          <svg class="sel-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <a id="city-go" class="sel-go" href="arcgis_scene.html" title="Abrir solo esta ciudad" aria-label="Abrir solo la ciudad seleccionada">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+        </a>
+
+        <div id="sel-panel" class="sel-panel" hidden>
+          <div class="sel-head">
+            <span>Carga solo la ciudad necesaria</span>
+            <em id="sel-count">0</em>
+          </div>
+          <label class="sr-only" for="sel-search">Buscar ciudad</label>
+          <input id="sel-search" class="sel-search" type="search" placeholder="Buscar ciudad o código INE…" autocomplete="off" />
+          <ul id="sel-list" class="sel-list" role="listbox" aria-label="Ciudades disponibles"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Indicadores en vivo del servicio -->
+    <section class="live" aria-label="Estado del servicio 3D Tiles">
+      <div class="live-head">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span class="live-label">En directo · servicio 3D Tiles</span>
+        <span id="live-sync" class="live-sync">Conectando…</span>
+      </div>
+      <ul class="stats">
+        <li><b id="st-cities">0</b><span>ciudades</span></li>
+        <li><b id="st-regions">0</b><span>comunidades</span></li>
+        <li><b id="st-provinces">0</b><span>provincias</span></li>
+        <li><b id="st-year">–</b><span>último vuelo</span></li>
+      </ul>
+      <div class="live-feed" aria-live="polite">
+        <span class="feed-tag" id="feed-tag">Incorporando</span>
+        <span class="feed-city" id="feed-city">—</span>
+        <span class="feed-meta" id="feed-meta"></span>
+      </div>
+    </section>
+  </main>
+
+  <p class="hint" aria-hidden="true"><span class="hint-mark"></span>Mueve el cursor para escanear · clic para emitir un pulso</p>
+</body>
+</html>

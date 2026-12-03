@@ -1,0 +1,125 @@
+{
+  "app": {
+    "title": "3D Tiles PNOA",
+    "subtitle": "Mallas 3D realistas de ciudades · 3D Tiles",
+    "attribution": "Mallas 3D: PNOA cedido por © Instituto Geográfico Nacional (CC BY 4.0 scne.es)"
+  },
+  "service": {
+    "rootTileset": "https://servicios3d.idee.es/pnoa-ma/json/tileset.json",
+    "_rootTilesetHelp": "Tileset raíz del servicio. Al arrancar se lee y cada hijo (content.uri) se convierte en una ciudad del catálogo.",
+    "loadMode": "perCity",
+    "_loadModeHelp": "perCity: una capa por ciudad, cada una con su corrección de geoide (recomendado). root: una sola capa con el tileset raíz y una corrección media.",
+    "onlyCities": [],
+    "_onlyCitiesHelp": "Modo selectivo para pruebas de rendimiento: lista de ids (p. ej. \"AND_2025_41091_SEV\") o códigos INE (\"41091\") a cargar. Vacío = todas. También por URL: arcgis_scene.html?ciudades=41091,29067",
+    "layerTitle": "Mallas 3D PNOA (IGN)",
+    "heightOffset": "geoid",
+    "_heightOffsetHelp": "Corrección vertical de las mallas. El servicio PNOA guarda alturas ortométricas, pero 3D Tiles las declara elipsoidales y el SDK resta la ondulación del geoide. 'geoid' = sumar la ondulación EGM96 en el centro de cada ciudad (de geoidGrid). También admite un número fijo en metros, o 0 para desactivar.",
+    "geoidGrid": "resources/geoid_egm96_es.json"
+  },
+  "webScene": {
+    "_help": "Escena (WebScene) de una organización ArcGIS a la que se añaden las mallas PNOA como complemento. itemId vacío = escena propia de la app. La URL admite ?webscene=<itemId>&portal=<url> para sobrescribir estos valores.",
+    "portalUrl": "https://www.arcgis.com",
+    "_portalUrlHelp": "ArcGIS Online (https://www.arcgis.com o https://<org>.maps.arcgis.com) o ArcGIS Enterprise (https://<servidor>/portal).",
+    "itemId": "a5a05c37a1524567815b5edfb458e787",
+    "oauthAppId": "",
+    "_oauthAppIdHelp": "Client ID de una aplicación OAuth registrada en el portal (con http://localhost:8080 y la URL de publicación como redirect URIs). Necesario si la escena o sus capas no son públicas.",
+    "apiKey": "",
+    "useSceneBasemap": true,
+    "useSceneGround": true,
+    "useSceneViewpoint": true,
+    "useSceneEnvironment": true,
+    "_useSceneHelp": "true = se respeta el mapa base, terreno, vista inicial y entorno (luz, sombras) de la escena; false = se usan los de scene en este fichero."
+  },
+  "feedback": {
+    "_help": "Recogida rápida de opiniones. layerItemId = id del elemento de la VISTA de capa de entidades (hosted feature layer view) en ArcGIS con edición 'añadir' habilitada. Alternativa: layerUrl con la URL REST de la capa (…/FeatureServer/0). Vacíos = el formulario se muestra pero no envía.",
+    "portalUrl": "https://www.arcgis.com",
+    "layerItemId": "",
+    "layerUrl": "",
+    "layerIndex": 0,
+    "fields": {
+      "_help": "Nombre del campo de la capa para cada dato. Los que no existan en la capa se omiten.",
+      "category": "tipo",
+      "rating": "valoracion",
+      "comment": "comentario",
+      "email": "email",
+      "city": "ciudad",
+      "cityId": "ciudad_id",
+      "camera": "camara",
+      "userAgent": "navegador"
+    },
+    "categories": ["Error en la malla", "Sugerencia", "Dato incorrecto", "Rendimiento", "Otro"]
+  },
+  "news": {
+    "_help": "Noticias del servicio: una entrada por cada ciudad publicada, con la fecha de publicación (Last-Modified) de su tileset. freshDays = días en que una entrada se marca como nueva.",
+    "freshDays": 30
+  },
+  "tour": {
+    "autoStart": true,
+    "_autoStartHelp": "Ofrece la guía la primera vez que se abre el visor (se recuerda en el navegador)."
+  },
+  "scene": {
+    "basemap": "satellite",
+    "_basemapHelp": "Mapa base de ArcGIS (id del SDK: satellite, hybrid, topo-3d, dark-gray-3d…) si no hay WebScene o useSceneBasemap es false. El resto se elige en la galería de mapas base del SDK.",
+    "ground": "world-elevation",
+    "groundOpacity": 1,
+    "navigateUnderground": true,
+    "initialCamera": {
+      "position": {
+        "longitude": -3.9,
+        "latitude": 32.4,
+        "z": 880000
+      },
+      "heading": 0,
+      "tilt": 32
+    },
+    "atmosphere": "realistic",
+    "shadows": true,
+    "cityView": {
+      "tilt": 68,
+      "heading": 25,
+      "scaleFactor": 5.5,
+      "minScale": 6000,
+      "maxScale": 45000
+    },
+    "cityMarkers": {
+      "visibleBeyondScale": 70000,
+      "color": "#2ec4b6"
+    }
+  },
+  "catalog": {
+    "_help": "Opcional. Nombres a mostrar por id de carpeta del servicio. Las ciudades nuevas que no estén aquí aparecen igualmente, con el sufijo y el código INE.",
+    "names": {
+      "AND_2025_04003_ADR": "Adra",
+      "AND_2025_04013_ALM": "Almería",
+      "AND_2025_04079_ROQ": "Roquetas de Mar",
+      "AND_2025_04902_ELE": "El Ejido",
+      "AND_2025_11004_ALG": "Algeciras",
+      "AND_2025_11012_CAD": "Cádiz",
+      "AND_2025_11020_JER": "Jerez de la Frontera",
+      "AND_2025_11031_SANF": "San Fernando",
+      "AND_2025_14021_COR": "Córdoba",
+      "AND_2025_18017_ALMU": "Almuñécar",
+      "AND_2025_18087_GRA": "Granada",
+      "AND_2025_18122_LOJ": "Loja",
+      "AND_2025_18140_MOT": "Motril",
+      "AND_2025_21041_HUE": "Huelva",
+      "AND_2025_23005_AND": "Andújar",
+      "AND_2025_23009_BAE": "Baeza",
+      "AND_2025_23050_JAE": "Jaén",
+      "AND_2025_23055_LIN": "Linares",
+      "AND_2025_23091_UBE": "Úbeda",
+      "AND_2025_29051_EST": "Estepona",
+      "AND_2025_29054_FUE": "Fuengirola",
+      "AND_2025_29067_MAL": "Málaga",
+      "AND_2025_29069_MAR": "Marbella",
+      "AND_2025_29094_TMAR": "Torre del Mar",
+      "AND_2025_29094_VMAL": "Vélez-Málaga",
+      "AND_2025_29901_TORRE": "Torremolinos",
+      "AND_2025_41091_SEV": "Sevilla",
+      "EXT_2025_06015_BAD": "Badajoz",
+      "EXT_2025_10037_CAC": "Cáceres",
+      "MUR_2025_30016_CAR": "Cartagena",
+      "MUR_2025_30030_MUR": "Murcia"
+    }
+  }
+}
