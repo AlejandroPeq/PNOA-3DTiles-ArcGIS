@@ -13,8 +13,8 @@
   <link rel="stylesheet" href="https://js.arcgis.com/5.2/esri/themes/dark/main.css" />
   <script type="module" src="https://js.arcgis.com/5.2/"></script>
 
-  <link rel="stylesheet" href="css/style.css?v=20261207k" />
-  <script type="module" src="js/arcgis.js?v=20261207k"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261207r" />
+  <script type="module" src="js/arcgis.js?v=20261207r"></script>
 </head>
 <body class="calcite-mode-dark">
 
@@ -152,9 +152,14 @@
         </form>
       </div>
       <div class="block">
-        <h3>Nivel de detalle en vivo</h3>
-        <div class="cmp-metrics" id="cmp-metrics"><p class="muted">Activa un modo de comparación para medir ambas mallas.</p></div>
-        <p class="cmp-help">Memoria de geometría y texturas que cada malla tiene cargada para la vista actual (más memoria = más nivel de detalle descargado) y estado de carga. Datos de <code>SceneView.performanceInfo</code>.</p>
+        <h3>Ficha técnica</h3>
+        <div class="cmp-specs" id="cmp-specs"><p class="muted">Consultando…</p></div>
+      </div>
+      <div class="block">
+        <h3>Carga en esta vista</h3>
+        <div class="cmp-metrics" id="cmp-metrics"><p class="muted">Activa un modo de comparación para ver la carga de ambas mallas.</p></div>
+        <p class="cmp-help">Memoria de geometría y texturas que cada malla tiene descargada ahora y estado de carga (<code>SceneView.performanceInfo</code>).
+          <b>No mide el detalle</b>: cada servicio comprime y divide sus teselas a su manera, así que más memoria no significa más resolución.</p>
       </div>
     </section>
     <section class="side-body" data-side="news" hidden>
@@ -191,7 +196,12 @@
         </ol>
         <p class="inf-note"><calcite-icon icon="check-circle" scale="s"></calcite-icon>Al abrir el visor se comprueba que cada malla se sirve. La cobertura se mide sobre los municipios de España (límites del IGN), sin previsiones.</p>
         <h3>Navegación</h3>
-        <div class="inf-mouse">
+        <div class="inf-mouse inf-touch mob-only">
+          <div><calcite-icon icon="pan" scale="m"></calcite-icon><b>Un dedo</b><span>desplazar</span></div>
+          <div><calcite-icon icon="rotate" scale="m"></calcite-icon><b>Dos dedos</b><span>girar e inclinar</span></div>
+          <div><calcite-icon icon="zoom-in-magnifying-glass" scale="m"></calcite-icon><b>Pellizcar</b><span>acercar y alejar</span></div>
+        </div>
+        <div class="inf-mouse desk-only">
           <div><svg viewBox="0 0 24 34"><rect x="2" y="2" width="20" height="30" rx="10"/><path d="M12 2v11M2 13h20"/><path class="on" d="M12 2.5a9.5 9.5 0 0 0-9.5 9.5v1H12z"/></svg><b>Izquierdo</b><span>desplazar</span></div>
           <div><svg viewBox="0 0 24 34"><rect x="2" y="2" width="20" height="30" rx="10"/><path d="M12 2v11M2 13h20"/><path class="on" d="M12 2.5a9.5 9.5 0 0 1 9.5 9.5v1H12z"/></svg><b>Derecho</b><span>rotar e inclinar</span></div>
           <div><svg viewBox="0 0 24 34"><rect x="2" y="2" width="20" height="30" rx="10"/><path d="M2 13h20"/><rect class="on" x="10" y="5" width="4" height="7" rx="2"/></svg><b>Rueda</b><span>acercar y alejar</span></div>
@@ -246,11 +256,22 @@
       <button class="dock-btn desk-only" id="btn-screenshot" type="button" title="Descargar captura"><calcite-icon icon="camera"></calcite-icon><span>Captura</span></button>
     </div>
 
+    <div class="dock-group mob-only" data-group="Más">
+      <button class="dock-btn" id="btn-more" type="button" aria-expanded="false" aria-controls="more-sheet"><calcite-icon icon="grid"></calcite-icon><span>Más</span></button>
+    </div>
+
     <div class="dock-group desk-only" data-group="Ayuda">
       <button class="dock-btn" data-side-open="info" type="button"><calcite-icon icon="information"></calcite-icon><span>Info</span></button>
       <button class="dock-btn" data-tool="feedback" type="button"><calcite-icon icon="speech-bubble-plus"></calcite-icon><span>Feedback</span></button>
     </div>
   </nav>
+
+  <!-- Móvil: hoja «Más» con el resto de herramientas ligeras -->
+  <div id="more-sheet" class="more-sheet" role="menu" hidden>
+    <button type="button" role="menuitem" data-tool="layers"><calcite-icon icon="layers"></calcite-icon><b>Capas</b><span>Mapas base y capas</span></button>
+    <button type="button" role="menuitem" data-side-open="info"><calcite-icon icon="information"></calcite-icon><b>Info</b><span>Servicio y ayuda</span></button>
+    <button type="button" role="menuitem" data-tool="feedback"><calcite-icon icon="speech-bubble-plus"></calcite-icon><b>Feedback</b><span>Cuéntanos qué ves</span></button>
+  </div>
 
   <!-- Ventanas flotantes -->
   <div id="windows"></div>

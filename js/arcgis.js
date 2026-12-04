@@ -412,6 +412,22 @@ if (isMobile) {
   view.environment.lighting.directShadowsEnabled = false;
   view.environment.starsEnabled = false;
 }
+// Móvil: botón «Más» del dock con una hoja de herramientas (se cierra al elegir o al tocar fuera)
+{
+  const more = $("#more-sheet");
+  const btn = $("#btn-more");
+  const setMore = (open) => {
+    more.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+    btn.classList.toggle("active", open);
+  };
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setMore(more.hidden);
+  });
+  more.addEventListener("click", (e) => e.target.closest("button") && setMore(false));
+  addEventListener("pointerdown", (e) => !more.hidden && !e.target.closest("#more-sheet, #btn-more") && setMore(false));
+}
 // Las capas de la escena de la organización conservan sus ventanas emergentes
 view.popupEnabled = !!webScene;
 
@@ -510,6 +526,7 @@ function openSide(name) {
     for (const s of $$("[data-side]")) s.hidden = s.dataset.side !== name;
     if (name === "news") markNewsRead();
     if (name === "fbstats") globalThis.fbStatsRender?.();
+    if (name === "compare") globalThis.renderSpecs?.();
     if (name === "timeline" && !timelineBuilt) {
       timelineBuilt = true;
       buildTimeline($("#timeline-body"));
@@ -1193,7 +1210,15 @@ function buildTimeline(body) {
       sv.innerHTML = `<path class="a" d="${sl}L${sw},${sh}L0,${sh}Z"/><path class="l" d="${sl}"/>`;
     }
 
-    const W = 340;
+    // Gráficos al ancho real del panel (se redibujan al ampliar o reducir): el texto no se deforma
+    const s1 = root.querySelector(".tl-bars");
+    const s2 = root.querySelector(".tl-cum");
+    let selected = null;
+    let lastW = 0;
+    const drawCharts = () => {
+    const W = Math.round(s1.getBoundingClientRect().width);
+    if (!W || W === lastW) return;
+    lastW = W;
     const padL = 26;
     const padR = 6;
     const cw = (W - padL - padR) / months.length;
@@ -1224,7 +1249,6 @@ function buildTimeline(body) {
         <rect class="bar-hit" x="${x(i)}" y="0" width="${cw}" height="${H1}"/>
       </g>`;
     });
-    const s1 = root.querySelector(".tl-bars");
     s1.setAttribute("viewBox", `0 0 ${W} ${H1}`);
     s1.innerHTML = svg;
 
@@ -1235,7 +1259,6 @@ function buildTimeline(body) {
     const pts = months.map((m, i) => [x(i) + cw / 2, y2(m.cum)]);
     const line = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("");
     const area = `${line}L${pts.at(-1)[0]},${base2}L${pts[0][0]},${base2}Z`;
-    const s2 = root.querySelector(".tl-cum");
     s2.setAttribute("viewBox", `0 0 ${W} ${H2}`);
     s2.innerHTML = `
       <g class="grid">${[0, rows.length]
@@ -1245,9 +1268,12 @@ function buildTimeline(body) {
       <circle class="cum-dot" cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4.5"/>
       <text class="val" x="${pts.at(-1)[0] - 8}" y="${pts.at(-1)[1] - 8}" text-anchor="end">${rows.length}</text>
       ${months.map((m, i) => `<rect class="bar-hit" data-i="${i}" x="${x(i)}" y="0" width="${cw}" height="${H2}"/>`).join("")}`;
+    for (const g of s1.querySelectorAll(".col")) g.classList.toggle("sel", +g.dataset.i === selected);
+    };
+    drawCharts();
+    new ResizeObserver(drawCharts).observe(s1);
 
     // Interacción: tooltip al pasar y detalle al hacer clic
-    let selected = null;
     const showTip = (i, ev) => {
       const m = months[i];
       tip.hidden = false;
@@ -1278,11 +1304,14 @@ function buildTimeline(body) {
       }
     };
     for (const li of root.querySelectorAll(".tl-all li")) li.addEventListener("click", () => openCity(li.dataset.id));
-    for (const hitEl of root.querySelectorAll(".bar-hit")) {
-      const i = +(hitEl.dataset.i ?? hitEl.parentNode.dataset.i);
-      hitEl.addEventListener("pointermove", (ev) => showTip(i, ev));
-      hitEl.addEventListener("pointerleave", hideTip);
-      hitEl.addEventListener("click", () => showDetail(i));
+    const hitIdx = (ev) => {
+      const h = ev.target.closest?.(".bar-hit");
+      return h ? +(h.dataset.i ?? h.parentNode.dataset.i) : null;
+    };
+    for (const sv of [s1, s2]) {
+      sv.addEventListener("pointermove", (ev) => (hitIdx(ev) == null ? hideTip() : showTip(hitIdx(ev), ev)));
+      sv.addEventListener("pointerleave", hideTip);
+      sv.addEventListener("click", (ev) => hitIdx(ev) != null && showDetail(hitIdx(ev)));
     }
     renderCoverage(root).catch((err) => {
       console.warn("Cobertura municipal", err);
@@ -2209,7 +2238,7 @@ const TOUR = [
   { anim: "layers", label: "Capas", target: '[data-tool="layers"]', title: "Mapas base y capas", text: "Una ventana con dos pestañas: la <b>galería de mapas base</b>, con filtro por nombre, y las <b>capas</b> de la escena." },
   { anim: "measure", label: "Medición", target: '[data-tray="measure"]', open: "measure", title: "Herramientas de medición", text: "Distancia, área, volumen y perfil de elevación sobre la malla. Cada herramienta se abre en una ventana flotante; al abrir otra, la anterior se cierra para mantener limpia la pantalla." },
   { anim: "analysis", label: "Análisis 3D", target: '[data-tray="analysis"]', open: "analysis", title: "Análisis 3D y entorno", text: "Línea de visión, cuenca visual y corte, además de sol y sombras y meteorología. Cuando hay mediciones o análisis en la escena aparece <b>Limpiar</b>, en rojo, para borrarlos todos de una vez." },
-  { anim: "compare", label: "Comparar", target: '[data-side-open="compare"]', title: "Compara mallas en vivo", text: "Pon PNOA junto a Google 3D u otra malla en <b>pantalla dividida</b> (cámaras sincronizadas) o en <b>fundido</b>, y compara memoria, carga y nivel de detalle en tiempo real. Puedes añadir mallas por id, SceneServer o 3D Tiles." },
+  { anim: "compare", label: "Comparar", target: '[data-side-open="compare"]', title: "Compara mallas en vivo", text: "Pon PNOA junto a Google 3D u otra malla en <b>pantalla dividida</b> (cámaras sincronizadas) o en <b>fundido</b>. La <b>ficha técnica</b> muestra la fecha de lo que ves y la resolución medida de PNOA; el comparador sigue abierto aunque uses otros paneles. Puedes añadir mallas por id, SceneServer o 3D Tiles." },
   { anim: "capture", label: "Captura", target: "#btn-screenshot", title: "Captura con tu sello", text: "Genera una imagen con el formato de la aplicación: logo, título, tu propio texto, lugar, fecha y atribución. Revisa la vista previa y descárgala en PNG." },
   { anim: "login", label: "Iniciar sesión", target: "#btn-user", title: "Inicia sesión en ArcGIS", text: "Accede con tu cuenta de ArcGIS en su propia página (funciona igual en el móvil). La sesión desbloquea el contenido de tu organización, como <b>Google Photorealistic 3D</b>." },
   { anim: "feedback", label: "Feedback", target: '[data-tool="feedback"]', title: "Tu opinión, en segundos", text: "Desde <b>Feedback</b> en la barra inferior (o arriba a la derecha) abres un formulario rápido: elige el tipo —General, Error en la malla, Sugerencia, Dato incorrecto, Rendimiento u Otro—, valora la experiencia con las <b>cinco caras de Tilo</b> y añade un comentario. Se envía con la ciudad y la vista de cámara en la que estás, para que el equipo vea exactamente lo mismo que tú." },
@@ -2517,6 +2546,7 @@ function renderSources() {
         <span><b>${esc(s.label)}</b><small>${esc(s.detail)}</small></span></button>`
     )
     .join("");
+  globalThis.renderSpecs?.();
 }
 $("#cmp-sources").addEventListener("click", async (e) => {
   const b = e.target.closest(".cmp-src");
@@ -2701,6 +2731,8 @@ async function setCompareMode(mode, { force = false } = {}) {
   clearInterval(metricsTimer);
   metricsTimer = cmpMode === "off" ? null : setInterval(renderMetrics, 1000);
   renderMetrics();
+  renderSpecs();
+  globalThis.evoSync?.(); // al cerrar el comparador vuelve la vista de España si la cámara está lejos
 }
 $("#cmp-mode").addEventListener("click", (e) => {
   const b = e.target.closest("button");
@@ -2738,14 +2770,183 @@ function renderMetrics() {
     <div class="cmp-metric ${cls}">
       <div class="cmp-metric-head"><b>${esc(label)}</b><span>${s.updating ? "cargando…" : "completo"}</span></div>
       <div class="cmp-bar"><i style="width:${((s.mem / max) * 100).toFixed(1)}%"></i></div>
-      <div class="cmp-metric-foot"><span>${mb(s.mem).toFixed(1)} MB</span><span>calidad ${(s.quality * 100).toFixed(0)} %</span></div>
+      <div class="cmp-metric-foot"><span>${mb(s.mem).toFixed(1)} MB en memoria</span></div>
     </div>`;
-  const ratio = a.mem && b.mem ? (a.mem / b.mem).toFixed(2) : "–";
-  box.innerHTML =
-    row("PNOA · IGN", a, "a") +
-    row(src.label, b, "b") +
-    `<p class="cmp-ratio">Relación de detalle cargado PNOA / comparada: <b>${ratio}</b> · altura de cámara ${fmt(view.camera?.position?.z ?? 0)} m</p>`;
+  box.innerHTML = row("PNOA · IGN", a, "a") + row(src.label, b, "b") + `<p class="cmp-ratio">Altura de cámara ${fmt(view.camera?.position?.z ?? 0)} m</p>`;
 }
+
+/* Ficha técnica: sólo datos publicados o medidos. La resolución de PNOA se mide en sus propias
+   teselas: se baja por la rama más fina del tileset de la ciudad y, en varias teselas del nivel más
+   fino, se suma el área real de los triángulos (m²) y los píxeles de textura que ocupan (UV × tamaño
+   de la imagen). Tamaño medio de píxel = √(área / píxeles). */
+const resCache = new globalThis.Map();
+function imgDims(b) {
+  if (b[0] === 0x89 && b[1] === 0x50) return [(b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19], (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23]];
+  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  for (let i = 2; i < b.length - 9; ) {
+    if (b[i] !== 0xff) {
+      i++;
+      continue;
+    }
+    const m = b[i + 1];
+    if (m >= 0xc0 && m <= 0xc3) return [(b[i + 7] << 8) | b[i + 8], (b[i + 5] << 8) | b[i + 6]];
+    i += 2 + ((b[i + 2] << 8) | b[i + 3]);
+  }
+  return null;
+}
+function pnoaResolution(city) {
+  if (!resCache.has(city.id)) {
+    const p = (async () => {
+      let url = city.url;
+      let leaf = null;
+      for (let depth = 0; depth < 16 && !leaf; depth++) {
+        const json = await fetch(url).then((r) => r.json());
+        const tiles = [];
+        const walk = (n) => {
+          tiles.push(n);
+          (n.children ?? []).forEach(walk);
+        };
+        walk(json.root);
+        const byErr = (a, b) => a.geometricError - b.geometricError;
+        const next = tiles.filter((t) => /\.json$/i.test(t.content?.uri ?? "")).sort(byErr)[0];
+        if (next) url = new URL(next.content.uri, url).href;
+        else leaf = { tiles: tiles.filter((t) => /\.b3dm$/i.test(t.content?.uri ?? "") && !t.children?.length), base: url };
+      }
+      if (!leaf?.tiles.length) throw new Error("sin teselas b3dm");
+      const leaves = leaf.tiles;
+      const minErr = Math.min(...leaves.map((t) => t.geometricError));
+      const finest = leaves.filter((t) => t.geometricError <= minErr * 1.01).slice(0, 6);
+      let surf = 0;
+      let texels = 0;
+      let tris = 0;
+      for (const tile of finest) {
+        const buf = await fetch(new URL(tile.content.uri, leaf.base)).then((r) => r.arrayBuffer());
+        const dv = new DataView(buf);
+        const g = 28 + dv.getUint32(12, true) + dv.getUint32(16, true) + dv.getUint32(20, true) + dv.getUint32(24, true);
+        const jl = dv.getUint32(g + 12, true);
+        const gj = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, g + 20, jl)));
+        const bin = g + 20 + jl + 8;
+        const acc = (i, n) => {
+          const a = gj.accessors[i];
+          const bv = gj.bufferViews[a.bufferView];
+          const off = bin + (bv.byteOffset ?? 0) + (a.byteOffset ?? 0);
+          const T = a.componentType === 5126 ? Float32Array : a.componentType === 5123 ? Uint16Array : a.componentType === 5121 ? Uint8Array : Uint32Array;
+          return new T(buf.slice(off, off + a.count * n * T.BYTES_PER_ELEMENT));
+        };
+        // escala del nodo (la matriz suele ser rotación + traslación)
+        const m = gj.nodes?.find((n) => n.mesh != null)?.matrix;
+        const k2 = m ? Math.cbrt(Math.abs(m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5]))) ** 2 : 1;
+        for (const mesh of gj.meshes ?? [])
+          for (const pr of mesh.primitives) {
+            const P = acc(pr.attributes.POSITION, 3);
+            const I = pr.indices != null ? acc(pr.indices, 1) : null;
+            const U = pr.attributes.TEXCOORD_0 != null ? acc(pr.attributes.TEXCOORD_0, 2) : null;
+            const ti = gj.materials?.[pr.material]?.pbrMetallicRoughness?.baseColorTexture?.index;
+            const im = ti != null ? gj.images?.[gj.textures[ti].source] : null;
+            const ib = im && gj.bufferViews[im.bufferView];
+            const d = ib && imgDims(new Uint8Array(buf, bin + (ib.byteOffset ?? 0), Math.min(ib.byteLength, 65536)));
+            const nT = (I ? I.length : P.length / 3) / 3;
+            tris += nT;
+            for (let t = 0; t < nT; t++) {
+              const a = I ? I[3 * t] : 3 * t;
+              const b = I ? I[3 * t + 1] : 3 * t + 1;
+              const c = I ? I[3 * t + 2] : 3 * t + 2;
+              const ux = P[3 * b] - P[3 * a], uy = P[3 * b + 1] - P[3 * a + 1], uz = P[3 * b + 2] - P[3 * a + 2];
+              const vx = P[3 * c] - P[3 * a], vy = P[3 * c + 1] - P[3 * a + 1], vz = P[3 * c + 2] - P[3 * a + 2];
+              const area = 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) * k2;
+              surf += area;
+              if (U && d) texels += 0.5 * Math.abs((U[2 * b] - U[2 * a]) * (U[2 * c + 1] - U[2 * a + 1]) - (U[2 * c] - U[2 * a]) * (U[2 * b + 1] - U[2 * a + 1])) * d[0] * d[1];
+            }
+          }
+      }
+      return {
+        cm: surf && texels ? Math.sqrt(surf / texels) * 100 : null,
+        density: surf ? (tris / surf) * 100 : null,
+        error: minErr,
+        tiles: finest.length
+      };
+    })();
+    p.catch(() => resCache.delete(city.id));
+    resCache.set(city.id, p);
+  }
+  return resCache.get(city.id);
+}
+// ciudad PNOA que se está viendo (la más cercana al centro de la vista)
+function cityInView() {
+  const c = view.center;
+  if (!c) return currentCity;
+  let best = null;
+  for (const city of allCities) {
+    const d = distM(c.longitude, c.latitude, ...city.center) - city.extentRadius;
+    if (!best || d < best.d) best = { city, d };
+  }
+  return best && best.d < 20000 ? best.city : currentCity;
+}
+let specsSeq = 0;
+async function renderSpecs() {
+  const box = $("#cmp-specs");
+  if (!box || sideOpen !== "compare") return;
+  const seq = ++specsSeq;
+  const city = cityInView();
+  const src = currentSource();
+  const NP = '<span class="muted">No publicada</span>';
+  const [dates, res] = await Promise.all([
+    loadServiceDates().catch(() => null),
+    city ? pnoaResolution(city).catch(() => null) : null
+  ]);
+  if (seq !== specsSeq) return;
+  const upd = city && dates?.byId.get(city.id)?.updated;
+  const fmtN = (n, d = 0) => n.toLocaleString("es-ES", { maximumFractionDigits: d, minimumFractionDigits: d });
+  const a = {
+    who: "IGN · CNIG (PNOA)",
+    origin: "Fotogrametría de vuelos aéreos PNOA",
+    date: city ? `${esc(city.name)}: ${upd ? `actualizada el ${fmtDate(upd)}` : "fecha no disponible"}${city.year ? ` · vuelo ${city.year}` : ""}` : '<span class="muted">Acércate a una ciudad</span>',
+    res: res?.cm ? `≈ ${fmtN(res.cm, 1)} cm/píxel <small>(medida)</small>` : city ? '<span class="muted">Midiendo…</span>' : "—",
+    mesh: res?.density ? `≈ ${fmtN(res.density, 0)} triángulos / 100 m² de superficie` : "—",
+    lod: res ? `error geométrico ${fmtN(res.error, 1)} m en el nivel más fino` : "—",
+    format: "OGC 3D Tiles 1.0 (b3dm) · servicio abierto",
+    license: "CC BY 4.0 · scne.es"
+  };
+  const item = src.layer?.portalItem;
+  const b = src.google
+    ? {
+        who: "Google (Map Tiles API)",
+        origin: "Fotogrametría de imágenes aéreas y de satélite",
+        date: `${NP}: Google no indica la fecha de captura de cada zona`,
+        res: NP,
+        mesh: NP,
+        lod: NP,
+        format: "OGC 3D Tiles (glTF) · mapa base de ArcGIS Online",
+        license: "Términos de Google Maps Platform · requiere sesión"
+      }
+    : {
+        who: item ? "Elemento de ArcGIS" : "Malla añadida",
+        origin: NP,
+        date: item?.modified ? `elemento modificado el ${fmtDate(item.modified)}` : NP,
+        res: NP,
+        mesh: NP,
+        lod: NP,
+        format: src.layer?.type === "integrated-mesh-3dtiles" ? "OGC 3D Tiles" : "Scene Layer (I3S)",
+        license: NP
+      };
+  const rows = [
+    ["Productor", "who"],
+    ["Origen", "origin"],
+    ["Fecha de lo que ves", "date"],
+    ["Resolución de textura", "res"],
+    ["Densidad de malla", "mesh"],
+    ["Nivel de detalle", "lod"],
+    ["Formato", "format"],
+    ["Licencia", "license"]
+  ];
+  box.innerHTML = `<table class="cmp-spec-t"><thead><tr><th></th><th><i class="a"></i>PNOA · IGN</th><th><i class="b"></i>${esc(src.label)}</th></tr></thead><tbody>${rows
+    .map(([l, k]) => `<tr><th>${l}</th><td>${a[k]}</td><td>${b[k]}</td></tr>`)
+    .join("")}</tbody></table>
+    <p class="cmp-help">Resolución y densidad de PNOA medidas en ${res?.tiles ?? "varias"} teselas del nivel más fino de ${city ? esc(city.name) : "la ciudad"}: área real de los triángulos (suelo, tejados y fachadas) frente a los píxeles de textura que ocupan.
+      Google no publica la resolución ni la fecha de sus mallas: compáralas a simple vista en <b>lado a lado</b>.</p>`;
+  if (city && !res) pnoaResolution(city).then(() => seq === specsSeq && renderSpecs()).catch(() => {});
+}
+reactiveUtils.watch(() => view.stationary, (st) => st && sideOpen === "compare" && renderSpecs());
 renderSources();
 renderCompareAuth();
 refreshUser();
@@ -2760,7 +2961,6 @@ refreshUser();
    ========================================================================== */
 const SPAIN_CAM = () =>
   new Camera({ position: new Point({ longitude: -5.0, latitude: 31.0, z: 1000000 }), heading: 0, tilt: 42 });
-const MUNI_URL = conf.evolution?.municipalitiesUrl ?? "https://services1.arcgis.com/nCKYwcSONQTkPA4K/arcgis/rest/services/muni/FeatureServer/0";
 const COV_ALT = 160000; // por encima de esta altura de cámara la evolución está disponible
 const ARC_Z = 6000; // altura de partida de los arcos entre ciudades (m)
 const C_SERVED = [46, 230, 200];
@@ -2853,7 +3053,7 @@ async function fetchMunicipalities(codes) {
       geometryPrecision: "5",
       f: "json"
     });
-    const res = await fetch(`${MUNI_URL}/query`, { method: "POST", body }).then((r) => r.json());
+    const res = await fetch(`${muniUrl()}/query`, { method: "POST", body }).then((r) => r.json());
     for (const f of res.features ?? []) out.set(f.attributes.codine, { type: "polygon", rings: f.geometry.rings, spatialReference: { wkid: 4326 } });
   }
   return out;
@@ -2976,7 +3176,8 @@ reactiveUtils.watch(
    imagen real y malla 3D Tiles PNOA. La cronología abierta muestra el panel de evolución y la animación. */
 function evoSync() {
   if (!covState.ready) return;
-  const far = (view.camera?.position?.z ?? 0) > COV_ALT;
+  // mientras se compara no se entra en el modo evolución: el comparador sólo lo cierra el usuario
+  const far = (view.camera?.position?.z ?? 0) > COV_ALT && cmpMode === "off";
   if (far !== covState.active) (far ? enterEvo : exitEvo)();
   const tl = covState.active && sideOpen === "timeline" && !covState.hudClosed;
   $("#cov-hud").hidden = !tl;
@@ -2989,7 +3190,6 @@ function evoSync() {
 // La luz y la atmósfera cambian a mitad del fundido, cuando la lona ya cubre la mitad de la imagen
 function enterEvo() {
   covState.active = true;
-  if (cmpMode !== "off") setCompareMode("off");
   covState.savedEnv = { lighting: view.environment.lighting.clone(), atmosphere: view.environment.atmosphereEnabled };
   view.environment.lighting = { type: "virtual", directShadowsEnabled: false };
   view.environment.atmosphereEnabled = false;
@@ -3677,6 +3877,7 @@ fbsCheckOwner();
 // Depuración desde la consola
 globalThis.evoSync = evoSync;
 Object.assign(globalThis, { pnoa: { view, map, webScene, meshLayer, flyToCity, conf, openTool, openSide, tourStart, isMobile, setCompareMode, addMesh, signIn, covPlay, covState, covLayer, tiloNews } });
+globalThis.renderSpecs = renderSpecs;
 
 // Año en curso en el copyright
 document.querySelectorAll("[data-year]").forEach((e) => (e.textContent = new Date().getFullYear()));
@@ -3735,3 +3936,25 @@ function tiloUpdate() {
   tilo.el.querySelector("b").textContent = `${near.city.name} · ${fmtInt(Math.max(1, Math.round(near.km)))} km`;
 }
 reactiveUtils.watch(() => view.stationary, (st) => st && tiloUpdate());
+
+/* Tilo nunca se superpone a una ventana: si hay una ventana flotante en su esquina (arriba a la
+   derecha), sus avisos y chips se colocan a la izquierda de ella o, si no caben, debajo */
+function placeTilo() {
+  const hdr = $("#app-header")?.offsetHeight ?? 72;
+  const W = 400;
+  let right = 64;
+  let top = hdr + 14;
+  const sideR = $("#side")?.hidden === false ? $("#side").getBoundingClientRect().right : 0;
+  const wins = [...document.querySelectorAll(".fw, #cov-hud")].filter((w) => !w.hidden && w.getClientRects().length).map((w) => w.getBoundingClientRect());
+  for (let pass = 0; pass < 4; pass++) {
+    const zone = { left: innerWidth - right - W, right: innerWidth - right, top, bottom: top + 230 };
+    const hit = wins.find((r) => r.left < zone.right && r.right > zone.left && r.top < zone.bottom && r.bottom > zone.top);
+    if (!hit) break;
+    if (hit.left - 12 - W > sideR + 12) right = innerWidth - hit.left + 12;
+    else top = hit.bottom + 12;
+  }
+  document.documentElement.style.setProperty("--tilo-right", `${right}px`);
+  document.documentElement.style.setProperty("--tilo-top", `${top}px`);
+}
+setInterval(() => document.querySelector(".tilo-dock > *, .fb-nudge") && placeTilo(), 300);
+new MutationObserver(() => document.querySelector(".tilo-dock > *, .fb-nudge") && placeTilo()).observe(document.body, { childList: true });
