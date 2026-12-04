@@ -1,11 +1,12 @@
 {
   "app": {
     "title": "3D Tiles PNOA",
-    "subtitle": "Mallas 3D realistas de ciudades · 3D Tiles",
     "attribution": "Mallas 3D: PNOA cedido por © Instituto Geográfico Nacional (CC BY 4.0 scne.es)"
   },
   "service": {
     "rootTileset": "https://servicios3d.idee.es/pnoa-ma/json/tileset.json",
+    "pnoaUrl": "https://pnoa.ign.es/",
+    "_pnoaUrlHelp": "Página del PNOA a la que lleva el enlace «Servicio» de la portada (pestaña nueva).",
     "_rootTilesetHelp": "Tileset raíz del servicio. Al arrancar se lee y cada hijo (content.uri) se convierte en una ciudad del catálogo.",
     "loadMode": "perCity",
     "_loadModeHelp": "perCity: una capa por ciudad, cada una con su corrección de geoide (recomendado). root: una sola capa con el tileset raíz y una corrección media.",
@@ -30,10 +31,24 @@
     "useSceneEnvironment": true,
     "_useSceneHelp": "true = se respeta el mapa base, terreno, vista inicial y entorno (luz, sombras) de la escena; false = se usan los de scene en este fichero."
   },
+  "auth": {
+    "_help": "Inicio de sesión en ArcGIS (OAuth 2.0, flujo por redirección: funciona igual en móvil y no abre el diálogo del SDK). oauthAppId = Client ID de la aplicación OAuth registrada en webScene.portalUrl. Sus redirect URIs deben incluir las URL del visor (p. ej. http://localhost:8080/arcgis_scene.html y la de publicación).",
+    "oauthAppId": "YEc7A9n9c5bbxqP7"
+  },
+  "google3d": {
+    "_help": "Mapas base Google Photorealistic 3D de ArcGIS Online (vista previa en el SDK 5.2). Requieren iniciar sesión con un usuario de una organización que los tenga habilitados y que permita el referrer de la app.",
+    "photorealisticItemId": "a9a6b04a8d1a46999ca7eae087388d54",
+    "hybridItemId": "545355a020ad4ac9b0f4526d04a2de1a",
+    "portalUrl": "https://www.arcgis.com"
+  },
+  "compare": {
+    "_help": "Mallas adicionales para comparar con PNOA: id de elemento del portal o URL (…/SceneServer o tileset.json de 3D Tiles). También se pueden añadir desde el panel Comparar.",
+    "extraMeshes": []
+  },
   "feedback": {
     "_help": "Recogida rápida de opiniones. layerItemId = id del elemento de la VISTA de capa de entidades (hosted feature layer view) en ArcGIS con edición 'añadir' habilitada. Alternativa: layerUrl con la URL REST de la capa (…/FeatureServer/0). Vacíos = el formulario se muestra pero no envía.",
     "portalUrl": "https://www.arcgis.com",
-    "layerItemId": "",
+    "layerItemId": "ff6adaff02fa4d4dad98ee34692314a6",
     "layerUrl": "",
     "layerIndex": 0,
     "fields": {
@@ -41,16 +56,24 @@
       "category": "tipo",
       "rating": "valoracion",
       "comment": "comentario",
-      "email": "email",
       "city": "ciudad",
       "cityId": "ciudad_id",
       "camera": "camara",
       "userAgent": "navegador"
     },
-    "categories": ["Error en la malla", "Sugerencia", "Dato incorrecto", "Rendimiento", "Otro"]
+    "categories": [
+      "General",
+      "Error en la malla",
+      "Sugerencia",
+      "Dato incorrecto",
+      "Rendimiento",
+      "Otro"
+    ],
+    "reminderMinutes": 4,
+    "_reminderHelp": "Minutos de uso tras los que se sugiere dejar opinión (una vez por sesión; no se repite en 7 días si se pospone ni en 30 si ya se envió). 0 = desactivado."
   },
   "news": {
-    "_help": "Noticias del servicio: una entrada por cada ciudad publicada, con la fecha de publicación (Last-Modified) de su tileset. freshDays = días en que una entrada se marca como nueva.",
+    "_help": "Noticias del servicio: una entrada por malla con la fecha de su última actualización (fecha de modificación del tileset en el servidor; no se publica fecha de alta). freshDays = días en que una entrada se marca como nueva.",
     "freshDays": 30
   },
   "tour": {
@@ -80,10 +103,6 @@
       "scaleFactor": 5.5,
       "minScale": 6000,
       "maxScale": 45000
-    },
-    "cityMarkers": {
-      "visibleBeyondScale": 70000,
-      "color": "#2ec4b6"
     }
   },
   "catalog": {
@@ -121,5 +140,15 @@
       "MUR_2025_30016_CAR": "Cartagena",
       "MUR_2025_30030_MUR": "Murcia"
     }
+  },
+  "evolution": {
+    "_help": "Modo evolución (cronología abierta en la vista de España): los municipios con malla 3D aparecen mes a mes según la fecha de su última actualización (versión actual del tileset). municipalitiesUrl = capa de límites municipales con campo codine (INE) y CODNUT2 (comunidad); por defecto, Límites de Municipios (IGN) de Living Atlas, elemento e3357dbd491140d28e230bca8e492875. También da el total de municipios de España para el % de cobertura. basemap = mapa base oscuro del modo (Lona gris oscuro 3D; se le apagan edificios y etiquetas).",
+    "municipalitiesUrl": "https://services1.arcgis.com/nCKYwcSONQTkPA4K/arcgis/rest/services/muni/FeatureServer/0",
+    "basemap": "dark-gray-3d",
+    "fadeNear": 70000,
+    "fadeFar": 260000,
+    "_fadeHelp": "Altura de cámara (m) en la que empieza (fadeNear) y termina (fadeFar) el fundido de la imagen real a la lona oscura con los municipios.",
+    "nearBasemap": "satellite",
+    "_nearHelp": "Mapa base de la vista cercana (imagen real). Vacío = se respeta el de la escena."
   }
 }

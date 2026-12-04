@@ -13,8 +13,8 @@
   <link rel="stylesheet" href="https://js.arcgis.com/5.2/esri/themes/dark/main.css" />
   <script type="module" src="https://js.arcgis.com/5.2/"></script>
 
-  <link rel="stylesheet" href="css/style.css?v=20261203r" />
-  <script type="module" src="js/arcgis.js?v=20261203r"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261207k" />
+  <script type="module" src="js/arcgis.js?v=20261207k"></script>
 </head>
 <body class="calcite-mode-dark">
 
@@ -52,7 +52,7 @@
 
     <!-- Buscador integrado -->
     <div class="hdr-search" id="hdr-search" role="search">
-      <label class="hdr-search-label" for="search-input">Buscar</label>
+      <label class="hdr-search-label sr-only" for="search-input">Buscar</label>
       <div class="search-box">
         <calcite-icon icon="search" scale="s"></calcite-icon>
         <input id="search-input" type="search" placeholder="Ciudad, dirección o lugar…" autocomplete="off"
@@ -61,7 +61,7 @@
       <ul id="search-results" class="search-results" role="listbox" hidden></ul>
     </div>
 
-    <!-- Ubicación y telemetría -->
+    <!-- Ubicación (la altura de la cámara y las coordenadas van en la barra de estado) -->
     <div class="hdr-center">
       <div id="hdr-location" class="hdr-location" role="status" aria-live="polite">
         <span class="hdr-radar" aria-hidden="true"><i></i></span>
@@ -71,17 +71,25 @@
           <span id="hdr-city-detail" class="hdr-loc-detail"></span>
         </span>
       </div>
-      <div class="hdr-telemetry desk-only" aria-label="Telemetría de la cámara">
-        <span><b>Altitud</b><output id="hdr-alt">–</output></span>
-        <span><b>Rumbo</b><output id="hdr-heading">–</output></span>
-      </div>
       <div id="hdr-mode" class="hdr-mode" hidden><i></i><span></span></div>
     </div>
 
     <!-- Acciones rápidas -->
     <nav class="hdr-actions desk-only" aria-label="Ayuda y opinión">
+      <div class="user-wrap">
+        <button class="hdr-btn hdr-btn-user" id="btn-user" type="button" aria-haspopup="true" aria-expanded="false">
+          <small id="user-kicker">ArcGIS</small><span id="user-name">Iniciar sesión</span>
+        </button>
+        <div class="user-menu" id="user-menu" hidden>
+          <p class="user-menu-name" id="user-menu-name"></p>
+          <p class="user-menu-org" id="user-menu-org"></p>
+          <button type="button" class="user-menu-item" id="user-compare"><calcite-icon icon="compare" scale="s"></calcite-icon>Comparar con Google 3D</button>
+          <button type="button" class="user-menu-item" id="user-signout"><calcite-icon icon="sign-out" scale="s"></calcite-icon>Cerrar sesión</button>
+        </div>
+      </div>
       <button class="hdr-btn" id="btn-tour" type="button"><small>Guía</small><span>Recorrido</span></button>
       <button class="hdr-btn hdr-btn-sand" id="btn-feedback-top" type="button"><small>Opinión</small><span>Feedback</span></button>
+      <button class="hdr-btn hdr-btn-owner" id="btn-fbstats" data-side-open="fbstats" type="button" hidden title="Opiniones recibidas (sólo propietario de la capa de feedback)"><small>Propietario</small><span>Opiniones</span></button>
       <a class="hdr-btn hdr-btn-solid" href="index.html"><small>Volver</small><span>Inicio</span></a>
     </nav>
   </header>
@@ -95,9 +103,14 @@
         <p class="side-kicker" id="side-kicker"></p>
         <h2 id="side-title"></h2>
       </div>
+      <div class="side-head-btns">
+      <button class="icon-btn desk-only" id="side-expand" type="button" title="Ampliar panel" aria-label="Ampliar panel" aria-pressed="false">
+        <calcite-icon icon="chevrons-right" scale="s"></calcite-icon>
+      </button>
       <button class="icon-btn" id="side-close" type="button" title="Cerrar panel" aria-label="Cerrar panel">
         <calcite-icon icon="x" scale="s"></calcite-icon>
       </button>
+      </div>
     </div>
 
     <!-- Ciudades -->
@@ -109,38 +122,40 @@
     </section>
 
     <!-- Capas y escena -->
-    <section class="side-body" data-side="layers" hidden>
-      <div class="block">
-        <h3>Mallas 3D PNOA</h3>
-        <label class="row">Visible <calcite-switch id="sw-mesh" checked></calcite-switch></label>
-        <label class="col">Opacidad <calcite-slider id="sl-mesh-opacity" min="0" max="1" step="0.05" value="1"></calcite-slider></label>
-        <label class="row">Marcadores (vista lejana) <calcite-switch id="sw-markers" checked></calcite-switch></label>
-      </div>
-      <div class="block block-flush">
-        <h3>Mapa base</h3>
-        <arcgis-basemap-gallery reference-element="scene"></arcgis-basemap-gallery>
-      </div>
-      <div class="block">
-        <h3>Terreno</h3>
-        <label class="row">Relieve <calcite-switch id="sw-relief" checked></calcite-switch></label>
-        <label class="col">Opacidad del terreno <calcite-slider id="sl-ground-opacity" min="0" max="1" step="0.05" value="1"></calcite-slider></label>
-        <label class="row">Navegar bajo el terreno <calcite-switch id="sw-underground" checked></calcite-switch></label>
-      </div>
-      <div class="block">
-        <h3>Entorno</h3>
-        <label class="row">Sombras <calcite-switch id="sw-shadows" checked></calcite-switch></label>
-        <label class="row">Atmósfera <calcite-switch id="sw-atmosphere" checked></calcite-switch></label>
-        <label class="row">Estrellas <calcite-switch id="sw-stars" checked></calcite-switch></label>
-      </div>
-      <div class="block block-flush">
-        <h3>Capas de la escena</h3>
-        <arcgis-layer-list reference-element="scene" drag-enabled visibility-appearance="checkbox"></arcgis-layer-list>
-      </div>
-    </section>
 
     <!-- Noticias -->
     <section class="side-body" data-side="timeline" hidden>
       <div id="timeline-body"></div>
+    </section>
+    <section class="side-body" data-side="fbstats" hidden>
+      <div id="fbstats-body"></div>
+    </section>
+    <section class="side-body" data-side="compare" hidden>
+      <div class="block" id="cmp-auth"></div>
+      <div class="block">
+        <h3>Modo de comparación</h3>
+        <div class="seg" id="cmp-mode" role="radiogroup" aria-label="Modo de comparación">
+          <button type="button" data-mode="off" class="on" role="radio" aria-checked="true">Sólo PNOA</button>
+          <button type="button" data-mode="split" role="radio" aria-checked="false">Lado a lado</button>
+          <button type="button" data-mode="fade" role="radio" aria-checked="false">Fundido</button>
+        </div>
+        <p class="cmp-help" id="cmp-help">Elige con qué malla comparar y un modo: <b>lado a lado</b> abre una segunda vista sincronizada; <b>fundido</b> mezcla ambas en la misma vista.</p>
+        <label class="col" id="cmp-fade-row" hidden><span class="cmp-fade-labels"><span>Comparada</span><span>PNOA</span></span>
+          <calcite-slider id="cmp-fade" min="0" max="1" step="0.01" value="0.5" label-handles="false"></calcite-slider></label>
+      </div>
+      <div class="block">
+        <h3>Comparar con</h3>
+        <div class="cmp-sources" id="cmp-sources" role="radiogroup" aria-label="Malla con la que comparar"></div>
+        <form class="cmp-add" id="cmp-add">
+          <input class="field" id="cmp-add-input" placeholder="Id de elemento, URL …/SceneServer o tileset.json" autocomplete="off" />
+          <button class="btn" type="submit">Añadir</button>
+        </form>
+      </div>
+      <div class="block">
+        <h3>Nivel de detalle en vivo</h3>
+        <div class="cmp-metrics" id="cmp-metrics"><p class="muted">Activa un modo de comparación para medir ambas mallas.</p></div>
+        <p class="cmp-help">Memoria de geometría y texturas que cada malla tiene cargada para la vista actual (más memoria = más nivel de detalle descargado) y estado de carga. Datos de <code>SceneView.performanceInfo</code>.</p>
+      </div>
     </section>
     <section class="side-body" data-side="news" hidden>
       <ul id="news-list" class="news"></ul>
@@ -149,23 +164,41 @@
 
     <!-- Información -->
     <section class="side-body" data-side="info" hidden>
-      <div class="block info">
-        <p>Visor de las <strong>mallas 3D realistas</strong> del Plan Nacional de Ortofotografía Aérea (PNOA),
-          publicadas por el IGN/CNIG como <strong>OGC 3D Tiles</strong>.</p>
-        <h3>Servicio</h3>
-        <p><a id="service-link" target="_blank" rel="noopener"></a></p>
-        <div id="scene-notice" hidden>
-          <h3>Escena de la organización</h3>
-          <p><a id="scene-link" target="_blank" rel="noopener"></a><br /><span id="scene-owner" class="muted"></span></p>
+      <div class="block info inf">
+        <div class="inf-hero">
+          <span class="inf-kicker">3D Tiles PNOA · Ciudades Digitales</span>
+          <p>Visor de las <strong>mallas 3D realistas</strong> del Plan Nacional de Ortofotografía Aérea, publicadas por el IGN/CNIG.</p>
+          <div class="inf-tags"><span>OGC 3D Tiles</span><span>IGN · CNIG</span><span>CC BY 4.0</span></div>
         </div>
+        <div class="inf-kpis">
+          <div><calcite-icon icon="urban-model" scale="s"></calcite-icon><b id="inf-n">–</b><span>mallas servidas</span></div>
+          <div><calcite-icon icon="map-pin" scale="s"></calcite-icon><b id="inf-pct">–</b><span>de los municipios</span></div>
+          <div><calcite-icon icon="calendar" scale="s"></calcite-icon><b id="inf-last">–</b><span>última actualización</span></div>
+          <div><calcite-icon icon="check-circle" scale="s"></calcite-icon><b id="inf-ok">–</b><span>se sirven bien</span></div>
+        </div>
+        <h3>Servicio</h3>
+        <a class="inf-card" id="service-link" target="_blank" rel="noopener"><calcite-icon icon="layer-3d" scale="m"></calcite-icon>
+          <span><b>Tileset raíz 3D Tiles</b><small id="service-url"></small></span><calcite-icon icon="launch" scale="s"></calcite-icon></a>
+        <div id="scene-notice" hidden>
+          <a class="inf-card" id="scene-link" target="_blank" rel="noopener"><calcite-icon icon="globe" scale="m"></calcite-icon>
+            <span><b id="scene-title"></b><small id="scene-owner"></small></span><calcite-icon icon="launch" scale="s"></calcite-icon></a>
+        </div>
+        <h3>Cómo leemos las fechas</h3>
+        <ol class="inf-flow">
+          <li><calcite-icon icon="data" scale="s"></calcite-icon><b>Servidor del IGN</b><span>tileset de cada ciudad</span></li>
+          <li><calcite-icon icon="clock" scale="s"></calcite-icon><b>Fecha de modificación</b><span>no se publica la de alta</span></li>
+          <li><calcite-icon icon="calendar-check" scale="s"></calcite-icon><b>Última actualización</b><span>una malla republicada pasa a su nueva fecha</span></li>
+        </ol>
+        <p class="inf-note"><calcite-icon icon="check-circle" scale="s"></calcite-icon>Al abrir el visor se comprueba que cada malla se sirve. La cobertura se mide sobre los municipios de España (límites del IGN), sin previsiones.</p>
         <h3>Navegación</h3>
-        <ul>
-          <li>Botón izquierdo: desplazar · derecho: rotar e inclinar · rueda: zoom.</li>
-          <li>La URL guarda la ciudad (<code>#ciudad=ID</code>) para compartir la vista.</li>
-        </ul>
+        <div class="inf-mouse">
+          <div><svg viewBox="0 0 24 34"><rect x="2" y="2" width="20" height="30" rx="10"/><path d="M12 2v11M2 13h20"/><path class="on" d="M12 2.5a9.5 9.5 0 0 0-9.5 9.5v1H12z"/></svg><b>Izquierdo</b><span>desplazar</span></div>
+          <div><svg viewBox="0 0 24 34"><rect x="2" y="2" width="20" height="30" rx="10"/><path d="M12 2v11M2 13h20"/><path class="on" d="M12 2.5a9.5 9.5 0 0 1 9.5 9.5v1H12z"/></svg><b>Derecho</b><span>rotar e inclinar</span></div>
+          <div><svg viewBox="0 0 24 34"><rect x="2" y="2" width="20" height="30" rx="10"/><path d="M2 13h20"/><rect class="on" x="10" y="5" width="4" height="7" rx="2"/></svg><b>Rueda</b><span>acercar y alejar</span></div>
+        </div>
+        <p class="inf-note"><calcite-icon icon="link" scale="s"></calcite-icon>La URL guarda la ciudad (<code>#ciudad=ID</code>): cópiala para compartir la vista.</p>
         <h3>Atribución</h3>
-        <p id="attribution" class="muted"></p>
-        <p class="muted">ArcGIS Maps SDK for JavaScript 5.2 · IntegratedMesh3DTilesLayer.</p>
+        <div class="inf-credits"><span id="attribution"></span><span>ArcGIS Maps SDK for JavaScript 5.2 · IntegratedMesh3DTilesLayer</span></div>
       </div>
     </section>
   </aside>
@@ -202,12 +235,13 @@
           <button type="button" data-tool="weather"><calcite-icon icon="partly-cloudy" scale="s"></calcite-icon>Meteorología</button>
         </div>
       </div>
-      <button class="dock-btn" id="btn-clear" type="button" title="Cerrar todas las herramientas"><calcite-icon icon="erase"></calcite-icon><span>Limpiar</span></button>
+      <button class="dock-btn dock-btn-clear" id="btn-clear" type="button" title="Borrar todos los análisis y mediciones de la escena" hidden><calcite-icon icon="erase"></calcite-icon><span>Limpiar</span><i class="clear-count" id="clear-count"></i></button>
     </div>
 
     <div class="dock-group" data-group="Datos">
-      <button class="dock-btn desk-only" data-side-open="layers" type="button"><calcite-icon icon="layers"></calcite-icon><span>Capas</span></button>
+      <button class="dock-btn desk-only" data-tool="layers" type="button"><calcite-icon icon="layers"></calcite-icon><span>Capas</span></button>
       <button class="dock-btn" data-side-open="timeline" type="button"><calcite-icon icon="graph-time-series"></calcite-icon><span>Cronología</span></button>
+      <button class="dock-btn desk-only" data-side-open="compare" type="button"><calcite-icon icon="compare"></calcite-icon><span>Comparar</span></button>
       <button class="dock-btn" data-side-open="news" type="button"><calcite-icon icon="article"></calcite-icon><span>Noticias</span><i class="dock-badge" id="news-badge" hidden></i></button>
       <button class="dock-btn desk-only" id="btn-screenshot" type="button" title="Descargar captura"><calcite-icon icon="camera"></calcite-icon><span>Captura</span></button>
     </div>
@@ -223,7 +257,7 @@
 
   <!-- Barra de estado -->
   <footer id="status-bar" class="desk-only">
-    <span id="st-city" class="st-city">España</span>
+    <span class="st-copy" id="st-copy">© <span data-year>2026</span> Alejandro Pequeño Pulleiro</span>
     <span class="st-sep"></span>
     <span id="st-cursor">Lon –, Lat –</span>
     <span id="st-height" title="Altura del punto bajo el cursor (malla o terreno)">Z –</span>
@@ -231,20 +265,55 @@
     <calcite-loader id="st-loader" inline label="Cargando" hidden></calcite-loader>
   </footer>
 
+  <!-- Experiencia de cobertura (vista de España) -->
+  <section id="cov-hud" class="cov-hud desk-only" hidden aria-label="Evolución del servicio">
+    <div class="cov-hud-head">
+      <p class="mono">Evolución del servicio 3D Tiles</p>
+      <button class="icon-btn" id="cov-close" type="button" title="Cerrar" aria-label="Cerrar evolución"><calcite-icon icon="x" scale="s"></calcite-icon></button>
+    </div>
+    <div class="cov-hud-main">
+      <div class="cov-hud-date" id="cov-date">—</div>
+      <div class="cov-hud-stats">
+        <span class="s"><b id="cov-n-served">0</b>mallas</span>
+        <span class="m"><b id="cov-n-muni">–</b>de municipios</span>
+      </div>
+    </div>
+    <div class="cov-hud-track"><i id="cov-progress"></i><input type="range" id="cov-scrub" min="-1" max="0" step="1" value="0" aria-label="Mes de la evolución (arrastra para ir atrás o adelante en el tiempo)" title="Arrastra para moverte en el tiempo" /></div>
+    <p class="cov-caption" id="cov-caption"></p>
+    <div class="cov-hud-ctrl">
+      <button class="btn cov-step" id="cov-prev" type="button" title="Mes anterior" aria-label="Mes anterior"><calcite-icon icon="chevron-left" scale="s"></calcite-icon></button>
+      <button class="btn btn-solid" id="cov-play" type="button" aria-label="Reproducir"><calcite-icon icon="play" scale="s"></calcite-icon></button>
+      <button class="btn cov-step" id="cov-next" type="button" title="Mes siguiente" aria-label="Mes siguiente"><calcite-icon icon="chevron-right" scale="s"></calcite-icon></button>
+      <button class="btn" id="cov-restart" type="button">Desde el inicio</button>
+      <span class="spacer"></span>
+      <span class="cov-legend"><i class="s"></i>Malla 3D · mes de su última actualización</span>
+    </div>
+  </section>
+
   <!-- Guía -->
   <div id="tour" class="tour" hidden>
     <div class="tour-spot" id="tour-spot"></div>
     <div class="tour-card" id="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title">
       <div class="tour-progress"><i id="tour-bar"></i></div>
-      <div class="tour-anim" id="tour-anim" aria-hidden="true"></div>
-      <p class="tour-step" id="tour-step"></p>
-      <h3 id="tour-title"></h3>
-      <p id="tour-text"></p>
-      <div class="tour-actions">
-        <button type="button" class="link" id="tour-skip">Saltar guía</button>
-        <span class="spacer"></span>
-        <button type="button" class="btn" id="tour-prev">Anterior</button>
-        <button type="button" class="btn btn-solid" id="tour-next">Siguiente</button>
+      <div class="tour-grid">
+        <nav class="tour-index" aria-label="Índice de la guía">
+          <p class="mono tour-index-title">Índice</p>
+          <ol id="tour-index"></ol>
+        </nav>
+        <div class="tour-main">
+          <div class="tour-anim" id="tour-anim" aria-hidden="true"></div>
+          <div class="tour-body">
+            <p class="tour-step" id="tour-step"></p>
+            <h3 id="tour-title"></h3>
+            <p id="tour-text"></p>
+          </div>
+          <div class="tour-actions">
+            <button type="button" class="link" id="tour-skip">Saltar guía</button>
+            <span class="spacer"></span>
+            <button type="button" class="btn" id="tour-prev">Anterior</button>
+            <button type="button" class="btn btn-solid" id="tour-next">Siguiente</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

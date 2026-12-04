@@ -829,7 +829,6 @@ function refreshStats() {
   const years = all.map((c) => c.year).filter(Boolean).sort();
   if (years.length) {
     setStat("#st-year", years.at(-1));
-    $("#k-year").textContent = years.at(-1);
   }
   $("#sel-count").textContent = `${all.length} disponibles`;
 }
@@ -867,7 +866,7 @@ function syncedFeed() {
     "Sincronizado",
     "done",
     `${n} ciudades activas`,
-    [fresh ? `${fresh} nueva${fresh > 1 ? "s" : ""} desde tu última visita` : null, lastModified ? `servicio publicado el ${fmtDate(lastModified)}` : null]
+    [fresh ? `${fresh} nueva${fresh > 1 ? "s" : ""} desde tu última visita` : null, lastModified ? `catálogo actualizado el ${fmtDate(lastModified)}` : null]
       .filter(Boolean)
       .join(" · ")
   );
@@ -1006,7 +1005,7 @@ fetch("js/conf.json", { cache: "no-cache" })
   .then((r) => r.json())
   .then((c) => {
     conf = c;
-    $("#nav-service").href = c.service.rootTileset;
+    if (c.service.pnoaUrl) $("#nav-service").href = c.service.pnoaUrl;
   })
   .catch(() => {});
 
@@ -1033,3 +1032,6 @@ setTimeout(async () => {
 
 // Depuración desde la consola
 scene3d.then((sc) => (globalThis.pnoaWelcome = { ...sc, live, syncCatalog }));
+
+// Año en curso en el copyright
+document.querySelectorAll("[data-year]").forEach((e) => (e.textContent = new Date().getFullYear()));
